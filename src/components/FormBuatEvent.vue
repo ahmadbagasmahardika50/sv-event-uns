@@ -1,777 +1,151 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed } from 'vue'
 
-const emit = defineEmits(['cancel', 'publish']);
+const emit = defineEmits(['cancel', 'publish'])
 
-const namaEvent = ref('');
-const penyelenggara = ref('');
-const deskripsi = ref('');
-const lokasi = ref('');
-const kategoriPeserta = ref('umum');
+const namaEvent = ref('')
+const prodi = ref('D3 Teknik Informatika')
+const penyelenggara = ref('Himpunan Mahasiswa D3 Teknik Informatika (HIMATIF)')
+const deskripsi = ref('')
+const lokasi = ref('')
+const tanggalTampil = ref('')
+const pernahSubmit = ref(false)
 
-const posterName = ref('');
-const posterPreview = ref('');
+const daftarSesi = ref([
+  { id: 1, namaKegiatan: 'Sesi Utama Seminar', mulai: '08:30', selesai: '12:00', kuota: 100 }
+])
 
-const tanggalBuka = ref('');
-const waktuBuka = ref('08:00');
-const tanggalTutup = ref('');
-const waktuTutup = ref('23:59');
+const totalKuota = computed(() =>
+  daftarSesi.value.reduce((total, s) => total + (Number(s.kuota) || 0), 0)
+)
 
-const sesiList = ref([
-  {
-    id: 1,
-    judulSesi: 'Sesi Pagi Utama',
-    badgeText: 'Terkonfirmasi',
-    badgeType: 'success',
-    namaKegiatan: '',
-    mulai: '08:30',
-    selesai: '12:00',
-    kuota: 100
-  }
-]);
-
-const submitted = ref(false);
-
-const totalKapasitas = computed(() => {
-  return sesiList.value.reduce((total, sesi) => {
-    const val = Number(sesi.kuota);
-    return total + (val > 0 ? val : 0);
-  }, 0);
-});
-
-const dateRangeError = computed(() => {
-  if (!tanggalBuka.value || !tanggalTutup.value) return '';
-  const start = new Date(`${tanggalBuka.value}T${waktuBuka.value || '00:00'}`);
-  const end = new Date(`${tanggalTutup.value}T${waktuTutup.value || '23:59'}`);
-  if (end <= start) {
-    return 'Tanggal & waktu tutup harus setelah tanggal buka';
-  }
-  return '';
-});
-
-const hasValidationErrors = computed(() => {
-  if (!submitted.value) return false;
-  if (!namaEvent.value.trim() || !penyelenggara.value.trim() || !deskripsi.value.trim() || !lokasi.value.trim()) {
-    return true;
-  }
-  if (!tanggalBuka.value || !tanggalTutup.value || dateRangeError.value) {
-    return true;
-  }
-  return sesiList.value.some(
-    (s) => !s.namaKegiatan.trim() || Number(s.kuota) <= 0
-  );
-});
-
-const handleFileUpload = (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  posterName.value = file.name;
-  posterPreview.value = URL.createObjectURL(file);
-};
-
-const tambahSesi = () => {
-  const nomor = sesiList.value.length + 1;
-  sesiList.value.push({
+function tambahSesi() {
+  daftarSesi.value.push({
     id: Date.now(),
-    judulSesi: nomor === 2 ? 'Sesi Siang Spesialisasi' : `Sesi Tambahan #${nomor}`,
-    badgeText: nomor === 2 ? 'Laboratorium Terbatas' : 'Sesi Terjadwal',
-    badgeType: 'warning',
     namaKegiatan: '',
     mulai: '13:00',
-    selesai: '16:30',
+    selesai: '16:00',
     kuota: 50
-  });
-};
+  })
+}
 
-const hapusSesi = (id) => {
-  if (sesiList.value.length <= 1) return;
-  sesiList.value = sesiList.value.filter((item) => item.id !== id);
-};
+function hapusSesi(id) {
+  if (daftarSesi.value.length > 1) {
+    daftarSesi.value = daftarSesi.value.filter((s) => s.id !== id)
+  }
+}
 
-const formatTanggalIndo = (isoDate) => {
-  if (!isoDate) return '-';
-  const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  const [y, m, d] = isoDate.split('-');
-  return `${d} ${bulan[Number(m) - 1]} ${y}`;
-};
-
-const handlePublish = () => {
-  submitted.value = true;
-  if (hasValidationErrors.value) return;
+function terbitkanEvent() {
+  pernahSubmit.value = true
+  if (!namaEvent.value.trim() || !lokasi.value.trim() || !tanggalTampil.value.trim()) return
 
   emit('publish', {
     id: Date.now(),
     nama: namaEvent.value.trim(),
-    subLokasi: lokasi.value.trim(),
-    penyelenggara: penyelenggara.value.trim(),
+    prodi: prodi.value,
+    penyelenggara: 'Panitia ' + prodi.value,
     penyelenggaraLengkap: penyelenggara.value.trim(),
-    tanggalMulai: formatTanggalIndo(tanggalBuka.value),
-    tanggalSelesai: formatTanggalIndo(tanggalTutup.value),
-    tanggalPelaksanaan: formatTanggalIndo(tanggalTutup.value),
+    deskripsi: deskripsi.value.trim(),
+    tanggal: tanggalTampil.value.trim(),
+    lokasi: lokasi.value.trim(),
+    terisi: 0,
+    kapasitas: totalKuota.value || 100,
     status: 'Dibuka',
-    pendaftarAktif: 0,
-    totalKuota: totalKapasitas.value
-  });
-};
+    sesiList: daftarSesi.value
+  })
+}
 </script>
 
 <template>
-  <section class="content-wrapper p-4 p-lg-5 flex-grow-1">
-    <div class="container-fluid px-0" style="max-width: 1080px;">
-      <!-- Tombol Kembali -->
-      <button
-        type="button"
-        class="btn btn-link text-decoration-none back-link p-0 mb-3 d-inline-flex align-items-center gap-2 fw-semibold"
-        @click="emit('cancel')"
-      >
-        <span>&larr; Kembali ke Daftar Event</span>
+  <div class="bg-light py-4 flex-grow-1">
+    <div class="container" style="max-width: 960px;">
+      <button type="button" @click="emit('cancel')" class="btn btn-link text-decoration-none fw-bold p-0 mb-3 text-navy">
+        <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Event
       </button>
 
-      <!-- Breadcrumb & Header -->
-      <div class="small text-muted mb-2">
-        Dashboard &rsaquo; <span class="text-dark fw-medium">Buat Event</span>
-      </div>
+      <h3 class="fw-bold text-navy mb-3">Rancang &amp; Terbitkan Event Baru</h3>
 
-      <div class="mb-1">
-        <span class="badge-eyebrow text-uppercase fw-bold">Formulir Pembuatan</span>
-      </div>
-
-      <h1 class="page-title fw-bold mb-2">Rancang &amp; Terbitkan Event Baru</h1>
-      <p class="text-muted mb-4 subtitle-text">
-        Lengkapi detail kegiatan kemahasiswaan, atur sesi pelaksanaan bertingkat, serta tetapkan batas kapasitas pendaftar secara transparan.
-      </p>
-
-      <!-- BAGIAN 1: Informasi Utama Event -->
-      <div class="card border shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 pb-3 mb-4 border-bottom">
-          <div class="d-flex align-items-center gap-3">
-            <div class="step-badge d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0">
-              1
-            </div>
-            <div>
-              <h2 class="section-heading fw-bold mb-0">Informasi Utama Event</h2>
-              <p class="text-muted small mb-0">
-                Data umum yang akan ditampilkan pada etalase portal publik Sekolah Vokasi UNS.
-              </p>
-            </div>
-          </div>
-          <span class="pill-required fw-semibold">Wajib Diisi</span>
-        </div>
-
-        <div class="row g-4 mb-4">
-          <!-- Kolom Kiri -->
-          <div class="col-lg-7">
-            <!-- Nama Event -->
-            <div class="mb-3">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label field-label fw-semibold mb-0">
-                  Nama Event <span class="text-danger">*</span>
-                </label>
-                <span class="text-muted extra-small">Maksimal 120 karakter</span>
-              </div>
-              <input
-                v-model="namaEvent"
-                type="text"
-                maxlength="120"
-                class="form-control custom-input"
-                :class="{ 'is-invalid-custom': submitted && !namaEvent.trim() }"
-                placeholder="Contoh: Smart IT Festival ke-21"
-              />
-              <div class="text-muted extra-small mt-1">
-                Gunakan judul yang ringkas, representatif, dan mudah ditemukan calon peserta
-              </div>
-            </div>
-
-            <!-- Ormawa / Himpunan Penyelenggara -->
-            <div class="mb-3">
-              <label class="form-label field-label fw-semibold mb-1">
-                Ormawa / Himpunan Penyelenggara <span class="text-danger">*</span>
-              </label>
-              <input
-                v-model="penyelenggara"
-                type="text"
-                class="form-control custom-input"
-                :class="{ 'is-invalid-custom': submitted && !penyelenggara.trim() }"
-                placeholder="Contoh: Himpunan Mahasiswa D3 Teknik Informatika (HIMATIF)"
-              />
-            </div>
-
-            <!-- Deskripsi Event -->
-            <div class="mb-3">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label field-label fw-semibold mb-0">
-                  Deskripsi Event <span class="text-danger">*</span>
-                </label>
-                <div class="d-flex align-items-center gap-2 text-muted small">
-                  <span class="fw-bold">B</span>
-                  <span class="fst-italic">I</span>
-                  <span>&bull;&equiv;</span>
-                  <span>1.&equiv;</span>
-                </div>
-              </div>
-              <textarea
-                v-model="deskripsi"
-                rows="4"
-                class="form-control custom-input"
-                :class="{ 'is-invalid-custom': submitted && !deskripsi.trim() }"
-                placeholder="Jelaskan rangkaian acara, pembicara utama, serta manfaat yang diperoleh peserta..."
-              ></textarea>
-            </div>
-
-            <!-- Lokasi Pelaksanaan -->
-            <div>
-              <label class="form-label field-label fw-semibold mb-1">
-                Lokasi Pelaksanaan <span class="text-danger">*</span>
-              </label>
-              <div class="position-relative">
-                <span class="input-left-icon text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                </span>
-                <input
-                  v-model="lokasi"
-                  type="text"
-                  class="form-control custom-input ps-5"
-                  :class="{ 'is-invalid-custom': submitted && !lokasi.trim() }"
-                  placeholder="Contoh: Balai Kota Surakarta (Pendapi Gede)"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- Kolom Kanan -->
-          <div class="col-lg-5">
-            <!-- Poster Banner Utama -->
-            <div class="mb-4">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label field-label fw-semibold mb-0">
-                  Poster Banner Utama <span class="text-danger">*</span>
-                </label>
-                <span class="text-muted extra-small">Rasio 16:9 &bull; Maks. 5MB</span>
-              </div>
-
-              <label class="upload-dropzone d-flex flex-column align-items-center justify-content-center text-center p-4 rounded-3 w-100">
-                <input
-                  type="file"
-                  class="d-none"
-                  accept="image/png,image/jpeg,image/webp"
-                  @change="handleFileUpload"
-                />
-
-                <template v-if="posterPreview">
-                  <img
-                    :src="posterPreview"
-                    alt="Preview Poster"
-                    class="img-fluid rounded-2 mb-2"
-                    style="max-height: 110px; object-fit: cover;"
-                  />
-                  <span class="small fw-semibold text-dark text-truncate" style="max-width: 100%;">
-                    {{ posterName }}
-                  </span>
-                  <span class="extra-small text-primary mt-1">Klik untuk mengganti poster</span>
-                </template>
-
-                <template v-else>
-                  <div class="upload-icon-circle d-flex align-items-center justify-content-center mb-2">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                  </div>
-                  <div class="small fw-semibold text-dark mb-1">
-                    Tarik &amp; lepas file poster di sini atau <span class="text-primary text-decoration-underline">Telusuri File</span>
-                  </div>
-                  <div class="text-muted extra-small">
-                    Mendukung format PNG, JPG, atau WEBP (Rasio 16:9 disarankan, Maks. 5 MB)
-                  </div>
-                </template>
-              </label>
-            </div>
-
-            <!-- Kategori / Target Peserta -->
-            <div>
-              <label class="form-label field-label fw-semibold mb-2">
-                Kategori / Target Peserta
-              </label>
-
-              <div
-                class="radio-option-card p-3 rounded-3 mb-2"
-                :class="{ active: kategoriPeserta === 'internal' }"
-                @click="kategoriPeserta = 'internal'"
-              >
-                <div class="d-flex align-items-start gap-2">
-                  <input
-                    v-model="kategoriPeserta"
-                    type="radio"
-                    value="internal"
-                    class="form-check-input mt-1"
-                  />
-                  <div>
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="fw-semibold small text-dark">Khusus Mahasiswa UNS</span>
-                      <span class="badge-internal">Internal</span>
-                    </div>
-                    <p class="text-muted extra-small mb-0 mt-1">
-                      Hanya mahasiswa UNS berhak melakukan pendaftaran.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                class="radio-option-card p-3 rounded-3"
-                :class="{ active: kategoriPeserta === 'umum' }"
-                @click="kategoriPeserta = 'umum'"
-              >
-                <div class="d-flex align-items-start gap-2">
-                  <input
-                    v-model="kategoriPeserta"
-                    type="radio"
-                    value="umum"
-                    class="form-check-input mt-1"
-                  />
-                  <div>
-                    <div class="fw-semibold small text-dark">
-                      Terbuka untuk Mahasiswa UNS &amp; Umum
-                    </div>
-                    <p class="text-muted extra-small mb-0 mt-1">
-                      Dapat diikuti oleh mahasiswa luar kampus, alumni, serta praktisi industri.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Periode Akses Registrasi Peserta -->
-        <div class="periode-box p-3 p-md-4 rounded-3">
-          <div class="d-flex align-items-center gap-2 mb-3 fw-bold small text-dark">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-            <span>Periode Akses Registrasi Peserta</span>
-          </div>
+      <form @submit.prevent="terbitkanEvent" novalidate>
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+          <h5 class="fw-bold text-navy border-bottom pb-3 mb-3">1. Informasi Utama Event</h5>
 
           <div class="row g-3">
-            <!-- Mulai Dibuka -->
-            <div class="col-md-6">
-              <div class="periode-group-label text-uppercase fw-bold mb-2">Mulai Dibuka</div>
-              <div class="row g-2">
-                <div class="col-7">
-                  <label class="extra-small text-muted mb-1">Tanggal Buka</label>
-                  <input
-                    v-model="tanggalBuka"
-                    type="date"
-                    class="form-control custom-input"
-                    :class="{ 'is-invalid-custom': submitted && !tanggalBuka }"
-                  />
-                </div>
-                <div class="col-5">
-                  <label class="extra-small text-muted mb-1">Pukul (WIB)</label>
-                  <input v-model="waktuBuka" type="time" class="form-control custom-input" />
-                </div>
-              </div>
+            <div class="col-md-8">
+              <label class="form-label fw-bold">Nama Event *</label>
+              <input v-model="namaEvent" type="text" class="form-control" placeholder="Contoh: Smart IT Festival ke-21" :class="{ 'is-invalid': pernahSubmit && !namaEvent.trim() }" />
             </div>
-
-            <!-- Batas Penutupan -->
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Program Studi</label>
+              <select v-model="prodi" class="form-select">
+                <option value="D3 Teknik Informatika">D3 Teknik Informatika</option>
+                <option value="D4 STARTIKA">D4 STARTIKA</option>
+                <option value="D3 Manajemen Bisnis">D3 Manajemen Bisnis</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">Ormawa / Himpunan Penyelenggara</label>
+              <input v-model="penyelenggara" type="text" class="form-control" />
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">Deskripsi Event</label>
+              <textarea v-model="deskripsi" rows="3" class="form-control" placeholder="Jelaskan gambaran singkat kegiatan..."></textarea>
+            </div>
             <div class="col-md-6">
-              <div class="periode-group-label-danger text-uppercase fw-bold mb-2">Batas Penutupan</div>
-              <div class="row g-2">
-                <div class="col-7">
-                  <label class="extra-small text-muted mb-1">Tanggal Tutup</label>
-                  <input
-                    v-model="tanggalTutup"
-                    type="date"
-                    class="form-control custom-input"
-                    :class="{ 'is-invalid-custom': (submitted && !tanggalTutup) || dateRangeError }"
-                  />
-                </div>
-                <div class="col-5">
-                  <label class="extra-small text-muted mb-1">Pukul (WIB)</label>
-                  <input
-                    v-model="waktuTutup"
-                    type="time"
-                    class="form-control custom-input"
-                    :class="{ 'is-invalid-custom': dateRangeError }"
-                  />
-                </div>
-              </div>
-              <div v-if="dateRangeError" class="field-error-msg d-flex align-items-center gap-1 mt-1">
-                <span>&bull; {{ dateRangeError }}</span>
-              </div>
+              <label class="form-label fw-bold">Lokasi Pelaksanaan *</label>
+              <input v-model="lokasi" type="text" class="form-control" placeholder="Contoh: Aula Gedung C SV UNS" :class="{ 'is-invalid': pernahSubmit && !lokasi.trim() }" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Tanggal Pelaksanaan *</label>
+              <input v-model="tanggalTampil" type="text" class="form-control" placeholder="Contoh: 20 Oktober 2026" :class="{ 'is-invalid': pernahSubmit && !tanggalTampil.trim() }" />
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- BAGIAN 2: Pengaturan Sesi Kegiatan -->
-      <div class="card border shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 pb-3 mb-4 border-bottom">
-          <div class="d-flex align-items-center gap-3">
-            <div class="step-badge d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0">
-              2
-            </div>
-            <div>
-              <h2 class="section-heading fw-bold mb-0">Pengaturan Sesi Kegiatan</h2>
-              <p class="text-muted small mb-0">
-                Bagi agenda utama ke dalam beberapa sesi mandiri dengan kapasitas kuota terpisah.
-              </p>
-            </div>
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+            <h5 class="fw-bold text-navy mb-0">2. Pengaturan Sesi Kegiatan</h5>
+            <span class="badge rounded-pill bg-primary-subtle text-navy">Total: {{ totalKuota }} Kursi</span>
           </div>
-          <span class="pill-capacity fw-semibold">
-            Total Kapasitas Terdata: {{ totalKapasitas }} Kursi
-          </span>
-        </div>
 
-        <!-- Daftar Sesi -->
-        <div class="d-flex flex-column gap-3 mb-3">
-          <div
-            v-for="(sesi, index) in sesiList"
-            :key="sesi.id"
-            class="session-card p-3 p-md-4 rounded-3"
-          >
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <div class="d-flex align-items-center gap-2">
-                <span class="session-num-circle d-inline-flex align-items-center justify-content-center fw-bold text-white">
-                  {{ index + 1 }}
-                </span>
-                <span class="fw-bold small text-dark">{{ sesi.judulSesi }}</span>
-                <span
-                  class="session-status-pill"
-                  :class="sesi.badgeType === 'success' ? 'pill-green' : 'pill-amber'"
-                >
-                  {{ sesi.badgeText }}
-                </span>
-              </div>
-
-              <button
-                v-if="sesiList.length > 1"
-                type="button"
-                class="btn btn-link text-decoration-none text-muted extra-small p-0 d-inline-flex align-items-center gap-1"
-                @click="hapusSesi(sesi.id)"
-              >
-                <span>Hapus Sesi</span>
+          <div v-for="(sesi, index) in daftarSesi" :key="sesi.id" class="bg-light p-3 rounded-3 border mb-3">
+            <div class="d-flex justify-content-between mb-2">
+              <strong class="small text-navy">Sesi #{{ index + 1 }}</strong>
+              <button v-if="daftarSesi.length > 1" type="button" @click="hapusSesi(sesi.id)" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash"></i>
               </button>
             </div>
-
-            <div class="row g-3 align-items-start">
+            <div class="row g-2">
               <div class="col-md-5">
-                <label class="extra-small fw-semibold text-dark mb-1">
-                  Nama Sesi Kegiatan <span class="text-danger">*</span>
-                </label>
-                <input
-                  v-model="sesi.namaKegiatan"
-                  type="text"
-                  class="form-control custom-input"
-                  :class="{ 'is-invalid-custom': submitted && !sesi.namaKegiatan.trim() }"
-                  placeholder="Contoh: Seminar Nasional AI & Karir"
-                />
+                <input v-model="sesi.namaKegiatan" type="text" class="form-control form-control-sm" placeholder="Nama Sesi" />
               </div>
-
               <div class="col-6 col-md-2">
-                <label class="extra-small fw-semibold text-dark mb-1">Mulai</label>
-                <input v-model="sesi.mulai" type="time" class="form-control custom-input" />
+                <input v-model="sesi.mulai" type="time" class="form-control form-control-sm" />
               </div>
-
               <div class="col-6 col-md-2">
-                <label class="extra-small fw-semibold text-dark mb-1">Selesai</label>
-                <input v-model="sesi.selesai" type="time" class="form-control custom-input" />
+                <input v-model="sesi.selesai" type="time" class="form-control form-control-sm" />
               </div>
-
               <div class="col-md-3">
-                <label class="extra-small fw-semibold text-dark mb-1">
-                  Kuota Peserta <span class="text-danger">*</span>
-                </label>
-                <div class="input-group">
-                  <input
-                    v-model.number="sesi.kuota"
-                    type="number"
-                    min="0"
-                    class="form-control custom-input"
-                    :class="{ 'is-invalid-custom': Number(sesi.kuota) <= 0 }"
-                  />
-                  <span class="input-group-text bg-white text-muted extra-small">Kursi</span>
-                </div>
-                <div v-if="Number(sesi.kuota) <= 0" class="field-error-msg mt-1">
-                  &bull; Kuota harus lebih besar dari 0
-                </div>
+                <input v-model.number="sesi.kuota" type="number" min="1" class="form-control form-control-sm" placeholder="Kuota" />
               </div>
             </div>
           </div>
+
+          <button type="button" @click="tambahSesi" class="btn btn-navy text-white w-100 fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i> Tambah Sesi Kegiatan
+          </button>
         </div>
 
-        <!-- Tombol Tambah Sesi -->
-        <button
-          type="button"
-          class="btn btn-navy-full w-100 py-3 fw-semibold rounded-3"
-          @click="tambahSesi"
-        >
-          &oplus; + Tambah Sesi Kegiatan Baru
-        </button>
-      </div>
-
-      <!-- Bar Aksi Bawah -->
-      <div class="card border shadow-sm rounded-4 p-3 px-4 mb-3 bg-white d-flex flex-row justify-content-between align-items-center">
-        <button
-          type="button"
-          class="btn btn-light px-3 py-2 fw-medium text-dark"
-          @click="emit('cancel')"
-        >
-          &larr; Batal
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-publish px-4 py-2 fw-semibold"
-          @click="handlePublish"
-        >
-          Publikasikan Event Sekarang
-        </button>
-      </div>
-
-      <!-- Info Validasi Sistem -->
-      <div class="system-info-box p-3 px-4 rounded-4 d-flex align-items-center gap-3">
-        <div class="shield-badge d-flex align-items-center justify-content-center flex-shrink-0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          </svg>
+        <div class="d-flex justify-content-between bg-white p-3 rounded-4 shadow-sm">
+          <button type="button" @click="emit('cancel')" class="btn btn-light fw-semibold">Batal</button>
+          <button type="submit" class="btn btn-amber fw-bold px-4">Publikasikan Event</button>
         </div>
-        <div>
-          <div class="fw-bold small text-dark">Validasi Integritas Data Sistem</div>
-          <div class="text-muted extra-small">
-            Pastikan semua kolom tanpa tanda seru merah sebelum publikasi massal.
-          </div>
-        </div>
-      </div>
+      </form>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>
-.content-wrapper {
-  background-color: #f8fafc;
-}
-
-.back-link {
-  color: rgb(0, 0, 95);
-  font-size: 0.88rem;
-}
-
-.badge-eyebrow {
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
-  color: rgb(0, 0, 95);
-}
-
-.page-title {
-  font-size: 1.85rem;
-  color: #0f172a;
-}
-
-.subtitle-text {
-  max-width: 680px;
-  font-size: 0.9rem;
-}
-
-.step-badge {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background-color: rgb(0, 0, 95);
-  font-size: 0.9rem;
-}
-
-.section-heading {
-  font-size: 1.05rem;
-  color: #0f172a;
-}
-
-.pill-required {
-  background-color: #eef2ff;
-  color: rgb(0, 0, 95);
-  font-size: 0.75rem;
-  padding: 5px 12px;
-  border-radius: 20px;
-}
-
-.pill-capacity {
-  background-color: #eef2ff;
-  color: rgb(0, 0, 95);
-  font-size: 0.78rem;
-  padding: 6px 14px;
-  border-radius: 20px;
-}
-
-.field-label {
-  font-size: 0.82rem;
-  color: #1e293b;
-}
-
-.extra-small {
-  font-size: 0.75rem;
-}
-
-.custom-input {
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
-  padding: 9px 12px;
-  font-size: 0.86rem;
-}
-
-.custom-input:focus {
-  border-color: rgb(0, 0, 95);
-  box-shadow: 0 0 0 3px rgba(0, 0, 95, 0.08);
-}
-
-.custom-input.is-invalid-custom {
-  border-color: #dc2626 !important;
-  background-color: #fffafa;
-}
-
-.input-left-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.upload-dropzone {
-  border: 1.5px dashed #cbd5e1;
-  background-color: #f8fafc;
-  cursor: pointer;
-  min-height: 155px;
-  transition: all 0.2s ease;
-}
-
-.upload-dropzone:hover {
-  border-color: rgb(0, 0, 95);
-  background-color: #f1f5ff;
-}
-
-.upload-icon-circle {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background-color: #e0e7ff;
-  color: rgb(0, 0, 95);
-}
-
-.radio-option-card {
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.radio-option-card.active {
-  border-color: rgb(0, 0, 95);
-  background-color: #f5f8ff;
-}
-
-.badge-internal {
-  background-color: #e0e7ff;
-  color: rgb(0, 0, 95);
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-
-.periode-box {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-.periode-group-label {
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  color: rgb(0, 0, 95);
-}
-
-.periode-group-label-danger {
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  color: #dc2626;
-}
-
-.field-error-msg {
-  font-size: 0.75rem;
-  color: #dc2626;
-  font-weight: 500;
-}
-
-.session-card {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-.session-num-circle {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background-color: rgb(0, 0, 95);
-  font-size: 0.75rem;
-}
-
-.session-status-pill {
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 12px;
-}
-
-.pill-green {
-  background-color: #dcfce7;
-  color: #15803d;
-}
-
-.pill-amber {
-  background-color: #fef3c7;
-  color: #b45309;
-}
-
-.btn-navy-full {
-  background-color: rgb(0, 0, 95);
-  color: #ffffff;
-  border: none;
-  font-size: 0.9rem;
-}
-
-.btn-navy-full:hover {
-  background-color: #000046;
-  color: #ffffff;
-}
-
-.btn-publish {
-  background-color: rgb(254, 166, 25);
-  color: #0f172a;
-  border: none;
-  border-radius: 10px;
-  font-size: 0.88rem;
-}
-
-.btn-publish:hover {
-  background-color: #e59412;
-  color: #0f172a;
-}
-
-.system-info-box {
-  background-color: #eef4ff;
-  border: 1px solid #dbeafe;
-}
-
-.shield-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background-color: #ffffff;
-  color: rgb(0, 0, 95);
-}
+.text-navy { color: #00236F; }
+.btn-navy { background-color: #00236F; }
+.btn-amber { background-color: rgb(254, 166, 25); color: rgb(88, 60, 16); }
 </style>
