@@ -1,10 +1,26 @@
 <script setup>
+import { ref } from 'vue'
+
+const props = defineProps({
+  role: {
+    type: String,
+    default: 'superadmin' // 'superadmin' | 'panitia'
+  }
+})
+
 const emit = defineEmits(['logout'])
+const showModalLogout = ref(false)
+
+function konfirmasiLogout() {
+  showModalLogout.value = false
+  emit('logout')
+}
 </script>
 
 <template>
   <nav class="navbar bg-white border-bottom px-3 px-lg-4 py-3 sticky-top">
     <div class="container-fluid">
+      <!-- Logo Kiri -->
       <div class="d-flex align-items-center gap-2">
         <div class="logo-box d-flex align-items-center justify-content-center text-white fw-bold rounded-3">
           SV
@@ -15,24 +31,73 @@ const emit = defineEmits(['logout'])
         </div>
       </div>
 
+      <!-- Info Akun & Tombol Logout Kanan -->
       <div class="d-flex align-items-center gap-3">
-        <div class="text-end d-none d-sm-block">
-          <div class="small fw-bold text-navy lh-1">PANITIA &bull; D3 Teknik Informatika</div>
-          <small class="text-muted">Sekolah Vokasi UNS</small>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-circle bg-navy text-white p-2 fw-bold">
+            {{ props.role === 'superadmin' ? 'AD' : 'TI' }}
+          </span>
+          <div class="text-start d-none d-sm-block">
+            <div class="small fw-bold text-navy lh-1">
+              {{ props.role === 'superadmin' ? 'SUPERADMIN' : 'PANITIA • D3 Teknik Informatika' }}
+            </div>
+            <small class="text-muted">Sekolah Vokasi UNS</small>
+          </div>
         </div>
-        <button type="button" @click="emit('logout')" class="btn btn-outline-danger btn-sm rounded-3">
+
+        <button
+          type="button"
+          @click="showModalLogout = true"
+          class="btn btn-outline-danger btn-sm rounded-3"
+          title="Keluar"
+        >
           <i class="bi bi-box-arrow-right"></i>
         </button>
       </div>
     </div>
   </nav>
+
+  <!-- Layar 10: Modal Konfirmasi Logout -->
+  <div v-if="showModalLogout" class="modal d-block" style="background: rgba(0, 0, 0, 0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0 p-3 shadow">
+        <div class="modal-header border-0 pb-1">
+          <h5 class="modal-title fw-bold text-navy">
+            {{ props.role === 'superadmin' ? 'Keluar dari Panel SuperAdmin?' : 'Keluar dari Panel Panitia?' }}
+          </h5>
+          <button type="button" class="btn-close" @click="showModalLogout = false"></button>
+        </div>
+
+        <div class="modal-body text-muted small">
+          <template v-if="props.role === 'superadmin'">
+            Sesi akun <strong>SUPERADMIN</strong> Sekolah Vokasi UNS akan diakhiri. Anda harus masuk kembali menggunakan email dan kata sandi administrator untuk mengelola sistem.
+          </template>
+          <template v-else>
+            Sesi akun <strong>PANITIA</strong> Sekolah Vokasi UNS akan diakhiri. Anda harus masuk kembali menggunakan email dan kata sandi panitia untuk mengelola event.
+          </template>
+        </div>
+
+        <div class="modal-footer border-0 pt-1">
+          <button type="button" class="btn btn-light fw-semibold" @click="showModalLogout = false">
+            Batal
+          </button>
+          <button type="button" class="btn btn-danger fw-semibold" @click="konfirmasiLogout">
+            <i class="bi bi-box-arrow-right me-1"></i> Ya, Keluar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
+.logo-box,
+.bg-navy {
+  background-color: #00236F;
+}
 .logo-box {
   width: 38px;
   height: 38px;
-  background-color: #00236F;
 }
 .text-navy {
   color: #00236F;
