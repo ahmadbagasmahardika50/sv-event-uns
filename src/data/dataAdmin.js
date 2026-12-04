@@ -1,3 +1,7 @@
+import sifImg from '../assets/SIF.jpg'
+import taImg from '../assets/TA.jpg'
+import ctImg from '../assets/CT.jpg'
+
 export const dataEventKampus = [
   {
     id: 1,
@@ -11,7 +15,8 @@ export const dataEventKampus = [
     lokasi: 'Balai Kota Surakarta',
     terisi: 42,
     kapasitas: 100,
-    status: 'Dibuka'
+    status: 'Dibuka',
+    gambar: sifImg
   },
   {
     id: 2,
@@ -25,7 +30,8 @@ export const dataEventKampus = [
     lokasi: 'Aula Gedung C SV UNS',
     terisi: 85,
     kapasitas: 150,
-    status: 'Dibuka'
+    status: 'Dibuka',
+    gambar: taImg
   },
   {
     id: 3,
@@ -39,7 +45,8 @@ export const dataEventKampus = [
     lokasi: 'Lab Komputer Terpadu SV',
     terisi: 50,
     kapasitas: 50,
-    status: 'Ditutup'
+    status: 'Ditutup',
+    gambar: ctImg
   }
 ]
 

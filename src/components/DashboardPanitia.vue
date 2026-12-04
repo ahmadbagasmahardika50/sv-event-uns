@@ -83,13 +83,20 @@ function simpanEditEvent(eventUpdate) {
       <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
         <div v-for="item in eventTersaring" :key="item.id" class="col">
           <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
-            <div class="banner-box p-3 text-white d-flex flex-column justify-content-between">
+            <div
+              class="banner-box p-3 text-white d-flex flex-column justify-content-between"
+              :style="item.gambar ? {
+                backgroundImage: `linear-gradient(to top, rgba(4, 26, 77, 0.92) 10%, rgba(4, 26, 77, 0.25) 100%), url(${item.gambar})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center'
+              } : {}"
+            >
               <div class="text-end">
                 <span class="badge rounded-pill" :class="item.status === 'Dibuka' ? 'bg-success' : 'bg-secondary'">
                   {{ item.status }}
                 </span>
               </div>
-              <small class="fw-bold opacity-75">{{ item.prodi }}</small>
+              <small class="fw-bold">{{ item.prodi }}</small>
             </div>
 
             <div class="card-body p-4 d-flex flex-column justify-content-between">

@@ -22,9 +22,11 @@ function konfirmasiLogout() {
     <div class="container-fluid">
       <!-- Logo Kiri -->
       <div class="d-flex align-items-center gap-2">
-        <div class="logo-box d-flex align-items-center justify-content-center text-white fw-bold rounded-3">
-          SV
-        </div>
+        <img
+          src="../assets/logoawal.png"
+          alt="Logo SV Event"
+          style="height: 38px; width: auto; object-fit: contain;"
+        />
         <div>
           <div class="fw-bold text-navy lh-1">SV Event Panel</div>
           <small class="text-muted">Sekolah Vokasi UNS</small>
@@ -91,13 +93,8 @@ function konfirmasiLogout() {
 </template>
 
 <style scoped>
-.logo-box,
 .bg-navy {
   background-color: #00236F;
-}
-.logo-box {
-  width: 38px;
-  height: 38px;
 }
 .text-navy {
   color: #00236F;
